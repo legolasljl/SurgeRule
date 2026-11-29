@@ -40,8 +40,9 @@ RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-AI.li
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Claude-AI.list,<POLICY>
 
 # 4) WeChat — DIRECT, after the proxy sets so in-app links to those hosts
-#    still match steps 1–3. USER-AGENT and IP-ASN,132203 are broader than
-#    WeChat hostnames; see WeChat.list.
+#    still match steps 1–3. PROCESS-NAME,WeChat catches the local app,
+#    including IP-literal mmtls. USER-AGENT and IP-ASN,132203 are broader
+#    than WeChat hostnames; see WeChat.list.
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list,DIRECT
 
 # 5) Broad catch-alls LAST among service rules (examples — use your own lists/policies)
@@ -189,10 +190,10 @@ Bind to `DIRECT`. Place **after** Apple-Siri, Apple-AI, and Claude-AI, and **bef
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list,DIRECT
 ```
 
-`USER-AGENT,MicroMessenger*` / `USER-AGENT,WeChat*` match the whole WeChat client, including in-app pages that did not hit an earlier RULE-SET. `IP-ASN,132203` is Tencent's ASN, not a WeChat-only range. Do not put this list above the proxy sets.
+`PROCESS-NAME,WeChat` matches the local WeChat process, including IP-literal mmtls that never exposes a domain. It only works on the device running Surge, not on a router. `USER-AGENT,MicroMessenger*` / `USER-AGENT,WeChat*` match the HTTP User-Agent header, which mmtls does not send. `IP-ASN,132203` is Tencent's ASN, not a WeChat-only range; Surge's ASN database is bundled with the app and has no separate setting. Do not put this list above the proxy sets.
 
 ## Notes
 
 - `PROCESS-NAME` rules only work on local clients (macOS / Windows / iOS apps); they have no effect on routers or remote gateways.
-- `IP-ASN` requires an ASN database (e.g. Surge’s MaxMind / GeoIP ASN data). Without it, ASN rules are skipped.
+- `IP-ASN` uses the GeoLite2 ASN database bundled with the Surge app. It updates with the app; there is no separate download or settings entry. The GeoIP Database setting is the country database used by `GEOIP`, not ASN.
 - On-device success for CN-model iPhone + Mandarin Siri + Apple Intelligence is **not** claimed from list publication alone; confirm with device traffic captures after review. Shared non-mainland egress for Apple-Siri + Apple-AI is an operational finding from owner testing, not an Apple region mandate.

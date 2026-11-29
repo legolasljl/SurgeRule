@@ -213,8 +213,8 @@ def main() -> int:
 
     # WeChat snapshot: kelee core plus the broad client / ASN matchers.
     wechat_rules = parsed["WeChat.list"]
-    if len(wechat_rules) != 43:
-        errors.append(f"WeChat.list expected 43 matchers, got {len(wechat_rules)}")
+    if len(wechat_rules) != 44:
+        errors.append(f"WeChat.list expected 44 matchers, got {len(wechat_rules)}")
     wechat_pairs = {(a, v) for a, v, _ in wechat_rules}
     for required in (
         ("DOMAIN", "btrace.qq.com"),
@@ -225,6 +225,7 @@ def main() -> int:
         ("DOMAIN-SUFFIX", "wxapp.tc.qq.com"),
         ("USER-AGENT", "MicroMessenger*"),
         ("USER-AGENT", "WeChat*"),
+        ("PROCESS-NAME", "WeChat"),
     ):
         if required not in wechat_pairs:
             errors.append(f"WeChat.list missing kelee matcher {required[0]},{required[1]}")

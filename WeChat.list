@@ -11,12 +11,17 @@
 # or Apple Intelligence hostname opened inside WeChat still hits the
 # proxy set above this list.
 #
+# Local addition, not in the kelee snapshot:
+#   PROCESS-NAME,WeChat
+#     Mac / iOS process shown in Surge's request list. Catches IP-literal
+#     mmtls (http://<ip>/mmtls/...) that never presents a domain or an
+#     HTTP User-Agent. No effect on routers or other devices.
 # Wider than WeChat hostnames (kept to match the kelee snapshot):
 #   USER-AGENT,MicroMessenger* and USER-AGENT,WeChat*
-#     every request sent by the WeChat client, including in-app web links
-#     that did not already match an earlier RULE-SET.
+#     HTTP User-Agent only, not the process name. mmtls does not send it.
 #   IP-ASN,132203
-#     Tencent ASN, not WeChat-only. Surge skips it without an ASN database.
+#     Tencent ASN, not WeChat-only. The database is bundled in the Surge
+#     app and is not a separate download.
 #
 # --- Exact hosts not covered by a suffix in this list ---
 DOMAIN,btrace.qq.com
@@ -65,6 +70,7 @@ DOMAIN-SUFFIX,wechatlegal.net
 DOMAIN-SUFFIX,wechatos.net
 #
 # --- Client and Tencent ASN (broad; see header) ---
+PROCESS-NAME,WeChat
 USER-AGENT,WeChat*
 USER-AGENT,MicroMessenger*
 IP-ASN,132203,no-resolve
