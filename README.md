@@ -13,8 +13,9 @@ Surge matches **top-down; earlier rules win**. Required order:
 1. **Apple-Siri** → same non-mainland proxy group as Apple-AI (e.g. a dedicated `🍎 Siri` group)
 2. **Apple-AI** → **the same** proxy group / exit as Apple-Siri
 3. **Claude-AI** (and other narrow AI sets) → their proxy groups
-4. **Only then** broad Apple / China / GEOIP / LAN catch-alls
-5. `FINAL`
+4. **WeChat** → `DIRECT` (after the proxy sets above; `USER-AGENT` / `IP-ASN` inside it are broad)
+5. **Only then** broad Apple / China / GEOIP / LAN catch-alls
+6. `FINAL`
 
 **Why the same exit:** owner iPhone real-device testing found networked Siri queries only worked when `Apple-Siri.list` and `Apple-AI.list` shared one non-mainland-China proxy exit (a Taiwan node worked; `DIRECT` failed; at least one US node also failed, possibly node-specific). Pick an exit you verify works — this is operational experience, **not** an Apple-documented region requirement.
 
@@ -35,10 +36,15 @@ RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri.
 #    Apple documents purpose/reachability only — not a mandatory region or DIRECT policy.
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-AI.list,🍎 Siri
 
-# 3) Other narrow AI (unchanged) — still before broad Apple/China catch-alls
+# 3) Other narrow AI (unchanged) — still before WeChat and broad Apple/China catch-alls
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Claude-AI.list,<POLICY>
 
-# 4) Broad catch-alls LAST among service rules (examples — use your own lists/policies)
+# 4) WeChat — DIRECT, after the proxy sets so in-app links to those hosts
+#    still match steps 1–3. USER-AGENT and IP-ASN,132203 are broader than
+#    WeChat hostnames; see WeChat.list.
+RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list,DIRECT
+
+# 5) Broad catch-alls LAST among service rules (examples — use your own lists/policies)
 # RULE-SET,<your-apple-catchall>,DIRECT
 # DOMAIN-SUFFIX,apple.com,DIRECT
 # RULE-SET,<china-list>,DIRECT
@@ -166,6 +172,24 @@ Place **after** Apple-AI and **before** broad Apple/China/GEOIP catch-alls (see 
 ```ini
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Claude-AI.list,<POLICY>
 ```
+
+## WeChat
+
+Snapshot of [kelee WeChat.lsr](https://rule.kelee.one/Loon/WeChat.lsr) (upstream UpdateTime 2026-10-29, 43 matchers), converted to a policy-free classical list. It already contains every rule in [blackmatrix7 WeChat.list](https://github.com/blackmatrix7/ios_rule_script/blob/master/rule/Loon/WeChat/WeChat.list) (2025-06-06). Ten extra `DOMAIN` lines are hostnames already covered by `DOMAIN-SUFFIX` in the same file (`wechat.com`, `tenpay.com`, `wxapp.tc.qq.com`).
+
+Raw URL:
+
+```
+https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list
+```
+
+Bind to `DIRECT`. Place **after** Apple-Siri, Apple-AI, and Claude-AI, and **before** broad Apple / China / GEOIP catch-alls.
+
+```ini
+RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list,DIRECT
+```
+
+`USER-AGENT,MicroMessenger*` / `USER-AGENT,WeChat*` match the whole WeChat client, including in-app pages that did not hit an earlier RULE-SET. `IP-ASN,132203` is Tencent's ASN, not a WeChat-only range. Do not put this list above the proxy sets.
 
 ## Notes
 

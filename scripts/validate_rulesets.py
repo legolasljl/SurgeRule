@@ -3,7 +3,7 @@
 
 Validates syntax, cross-list duplicates/shadowing, representative
 positive/negative host cases, and README-documented combined ordering
-(Apple-Siri → Apple-AI proxy → Claude → broad apple.com catch-all).
+(Apple-Siri → Apple-AI proxy → Claude → WeChat → broad apple.com catch-all).
 Does not claim on-device success.
 """
 
@@ -22,6 +22,7 @@ LIST_FILES = [
     ROOT / DEPRECATED_SIRI,
     ROOT / "Apple-AI.list",
     ROOT / "Claude-AI.list",
+    ROOT / "WeChat.list",
 ]
 
 ALLOWED_TYPES = {
@@ -210,6 +211,34 @@ def main() -> int:
         if must not in claude_vals and not any(must in v for v in claude_vals):
             errors.append(f"Claude-AI.list missing expected {must}")
 
+    # WeChat snapshot: kelee core plus the broad client / ASN matchers.
+    wechat_rules = parsed["WeChat.list"]
+    if len(wechat_rules) != 43:
+        errors.append(f"WeChat.list expected 43 matchers, got {len(wechat_rules)}")
+    wechat_pairs = {(a, v) for a, v, _ in wechat_rules}
+    for required in (
+        ("DOMAIN", "btrace.qq.com"),
+        ("DOMAIN", "apd-pcdnwxlogin.teg.tencent-cloud.net"),
+        ("DOMAIN-SUFFIX", "wechat.com"),
+        ("DOMAIN-SUFFIX", "weixin.com"),
+        ("DOMAIN-SUFFIX", "tenpay.com"),
+        ("DOMAIN-SUFFIX", "wxapp.tc.qq.com"),
+        ("USER-AGENT", "MicroMessenger*"),
+        ("USER-AGENT", "WeChat*"),
+    ):
+        if required not in wechat_pairs:
+            errors.append(f"WeChat.list missing kelee matcher {required[0]},{required[1]}")
+    if ("IP-ASN", "132203", "no-resolve") not in {(a, v, o) for a, v, o in wechat_rules}:
+        errors.append("WeChat.list missing IP-ASN,132203,no-resolve")
+    for forbidden in (
+        ("DOMAIN-SUFFIX", "qq.com"),
+        ("DOMAIN-SUFFIX", "tencent.com"),
+        ("DOMAIN-SUFFIX", "gtimg.com"),
+        ("DOMAIN-SUFFIX", "apple.com"),
+    ):
+        if forbidden in wechat_pairs:
+            errors.append(f"WeChat.list over-broad matcher {forbidden[0]},{forbidden[1]}")
+
     # README must not recommend catch-alls between Siri and Apple-AI
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     if "Your other Apple / China / system catch-alls go here if you use them" in readme:
@@ -225,6 +254,15 @@ def main() -> int:
         errors.append("README missing Apple-Siri.list canonical name")
     if "/main/Apple-Siri.list" not in readme:
         errors.append("README missing canonical Apple-Siri.list raw URL")
+    if "/main/WeChat.list" not in readme:
+        errors.append("README missing WeChat.list raw URL")
+    siri_at = readme.find("SurgeRule/main/Apple-Siri.list,")
+    claude_at = readme.find("SurgeRule/main/Claude-AI.list,<POLICY>")
+    wechat_at = readme.find("SurgeRule/main/WeChat.list,DIRECT")
+    if not (0 <= siri_at < claude_at < wechat_at):
+        errors.append(
+            "README example must order Apple-Siri, then Claude, then WeChat DIRECT"
+        )
     # Must document migration off DIRECT / old filename
     if "Apple-Siri-Direct.list" not in readme:
         errors.append("README should document deprecated Apple-Siri-Direct.list migration")
@@ -249,7 +287,7 @@ def main() -> int:
     # Build deterministic ordered chain: Siri then AI then Claude (domain rules only)
     # Use canonical Siri list only — deprecated duplicate is not part of the match order.
     ordered = expand_lists(
-        parsed, [CANONICAL_SIRI, "Apple-AI.list", "Claude-AI.list"]
+        parsed, [CANONICAL_SIRI, "Apple-AI.list", "Claude-AI.list", "WeChat.list"]
     )
 
     # Positive / negative cases: host -> expected winning list (or None)
@@ -276,7 +314,13 @@ def main() -> int:
         # Claude positives
         ("api.anthropic.com", "Claude-AI.list"),
         ("muse.ai", "Claude-AI.list"),
-        # Negatives — must NOT be claimed by Apple lists
+        # WeChat positives (after the proxy sets)
+        ("weixin.com", "WeChat.list"),
+        ("pay.wechat.com", "WeChat.list"),
+        ("btrace.qq.com", "WeChat.list"),
+        ("wx.qq.com", "WeChat.list"),
+        ("soup.v.qq.com", "WeChat.list"),
+        # Negatives — must NOT be claimed by Apple or WeChat lists
         ("gspe19-cn-ssl.ls.apple.com", None),  # Maps-ish; not gspe1 exact / not Siri
         ("maps.apple.com", None),
         ("apps.mzstatic.com", None),
@@ -288,13 +332,15 @@ def main() -> int:
         ("something.cp4.cloudflare.com", None),  # DOMAIN exact only for cp4
         ("notsiri.example.com", None),
         ("apple.com", None),
+        ("www.qq.com", None),  # no bare qq.com suffix in WeChat
+        ("v.qq.com", None),  # soup.v.qq.com is exact DOMAIN only
     ]
 
     for host, expected in cases:
         hit = first_match(host, ordered)
         got = hit[0] if hit else None
         if expected is None:
-            if got in {CANONICAL_SIRI, "Apple-AI.list"}:
+            if got in {CANONICAL_SIRI, "Apple-AI.list", "WeChat.list"}:
                 errors.append(f"negative case {host} unexpectedly matched {got} via {hit}")
         else:
             if got != expected:
@@ -345,6 +391,18 @@ def main() -> int:
     if not hit or hit[0] != "local-catchall":
         errors.append(f"combined correct order: maps.apple.com should hit catch-all, got {hit}")
 
+    for host in ("weixin.com", "pay.wechat.com", "btrace.qq.com"):
+        hit = first_match(host, combined_correct)
+        if not hit or hit[0] != "WeChat.list":
+            errors.append(
+                f"combined correct order: {host} should win WeChat.list, got {hit}"
+            )
+    hit = first_match("api.anthropic.com", combined_correct)
+    if not hit or hit[0] != "Claude-AI.list":
+        errors.append(
+            f"combined correct order: api.anthropic.com should stay Claude-AI.list, got {hit}"
+        )
+
     # Wrong order RELEASE BLOCKER simulation: Siri → broad apple.com → AI
     # (catch-all steals gspe1 / apple-relay.apple.com from proxy)
     wrong = (
@@ -379,7 +437,7 @@ def main() -> int:
         print(f"  {name}: {len(rules)} rules {dict(by)}")
     print(f"  cases checked: {len(cases)}")
     print(
-        "  combined-order: Siri→AI→Claude→DOMAIN-SUFFIX,apple.com "
+        "  combined-order: Siri→AI→Claude→WeChat→DOMAIN-SUFFIX,apple.com "
         f"proxy-wins={len(proxy_must_win)} wrong-order-steal-ok={len(stolen)}"
     )
     return 0
