@@ -12,6 +12,7 @@ DOMAIN-SUFFIX,statsig.com
 DOMAIN-SUFFIX,featuregates.org
 DOMAIN-SUFFIX,sentry.io
 DOMAIN,cdn.usefathom.com
+DOMAIN,raw.githubusercontent.com
 DOMAIN,accounts.google.com
 DOMAIN,api.github.com
 PROCESS-NAME,Claude
