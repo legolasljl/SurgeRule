@@ -78,3 +78,4 @@ DOMAIN-SUFFIX,oaiusercontent.com
 # --- macOS PCC / Apple Intelligence processes (ignored on iOS/routers) ---
 PROCESS-NAME,BlackPowderInferenceExtension
 PROCESS-NAME,generativeexperiencesd
+PROCESS-NAME,modelmanagerd

@@ -411,7 +411,7 @@ def main() -> int:
     for proc in ("assistantd", "Siri", "SiriPreferenceExtension"):
         if ("PROCESS-NAME", proc) not in siri_pairs:
             errors.append(f"{CANONICAL_SIRI} missing PROCESS-NAME,{proc}")
-    for proc in ("BlackPowderInferenceExtension", "generativeexperiencesd"):
+    for proc in ("BlackPowderInferenceExtension", "generativeexperiencesd", "modelmanagerd"):
         if ("PROCESS-NAME", proc) not in ai_pairs:
             errors.append(f"Apple-AI.list missing PROCESS-NAME,{proc}")
 
