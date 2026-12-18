@@ -74,3 +74,7 @@ DOMAIN-SUFFIX,openai.com
 DOMAIN-SUFFIX,chatgpt.com
 DOMAIN-SUFFIX,oaistatic.com
 DOMAIN-SUFFIX,oaiusercontent.com
+#
+# --- macOS PCC / Apple Intelligence processes (ignored on iOS/routers) ---
+PROCESS-NAME,BlackPowderInferenceExtension
+PROCESS-NAME,generativeexperiencesd

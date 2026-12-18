@@ -22,6 +22,7 @@
 #
 # --- Official (101555) — Siri / Search hosts ---
 DOMAIN-SUFFIX,guzzoni.apple.com
+DOMAIN-SUFFIX,guzzoni-apple-com.v.aaplimg.com
 DOMAIN-SUFFIX,smoot.apple.com
 #
 # --- Community Siri-associated (NOT listed in Apple 101555 AI/Siri table) ---
@@ -38,3 +39,8 @@ DOMAIN,api-siri-prod.apple.com
 DOMAIN,dejavu.apple.com
 # UNCERTAIN: sequoia.apple.com — Netify: Siri; Aegis: translation. Included narrowly.
 DOMAIN,sequoia.apple.com
+#
+# --- macOS Siri processes (ignored on iOS/routers) ---
+PROCESS-NAME,assistantd
+PROCESS-NAME,Siri
+PROCESS-NAME,SiriPreferenceExtension

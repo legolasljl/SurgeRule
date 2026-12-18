@@ -21,6 +21,7 @@ LIST_FILES = [
     ROOT / CANONICAL_SIRI,
     ROOT / DEPRECATED_SIRI,
     ROOT / "Apple-AI.list",
+    ROOT / "Apple-Maps-Overseas.list",
     ROOT / "Claude-AI.list",
     ROOT / "WeChat.list",
 ]
@@ -295,6 +296,7 @@ def main() -> int:
     cases: list[tuple[str, str | None]] = [
         # Siri positives
         ("guzzoni.apple.com", CANONICAL_SIRI),
+        ("guzzoni-apple-com.v.aaplimg.com", CANONICAL_SIRI),
         ("foo.guzzoni.apple.com", CANONICAL_SIRI),
         ("api.smoot.apple.com", CANONICAL_SIRI),
         ("seed.siri.apple.com", CANONICAL_SIRI),
@@ -403,6 +405,41 @@ def main() -> int:
         errors.append(
             f"combined correct order: api.anthropic.com should stay Claude-AI.list, got {hit}"
         )
+
+    # Required macOS Siri / AI process matchers
+    siri_pairs = {(a, v) for a, v, _ in parsed[CANONICAL_SIRI]}
+    for proc in ("assistantd", "Siri", "SiriPreferenceExtension"):
+        if ("PROCESS-NAME", proc) not in siri_pairs:
+            errors.append(f"{CANONICAL_SIRI} missing PROCESS-NAME,{proc}")
+    for proc in ("BlackPowderInferenceExtension", "generativeexperiencesd"):
+        if ("PROCESS-NAME", proc) not in ai_pairs:
+            errors.append(f"Apple-AI.list missing PROCESS-NAME,{proc}")
+
+    # Mac-only Apple-Maps-Overseas.list precedes shared ordered chain + broad apple.com
+    mac_combined = expand_lists(
+        parsed,
+        ["Apple-Maps-Overseas.list", CANONICAL_SIRI, "Apple-AI.list", "Claude-AI.list", "WeChat.list"],
+    ) + [BROAD_APPLE_DIRECT]
+    for host in (
+        "gspe19-ssl.ls.apple.com",
+        "gspe21-ssl.ls.apple.com",
+        "gspe35-ssl.ls.apple.com",
+        "gs-loc.apple.com",
+        "maps.apple.com",
+    ):
+        hit = first_match(host, mac_combined)
+        if not hit or hit[0] != "Apple-Maps-Overseas.list":
+            errors.append(f"mac combined order: {host} should win Apple-Maps-Overseas.list, got {hit}")
+    for host in ("guzzoni.apple.com", "guzzoni-apple-com.v.aaplimg.com"):
+        hit = first_match(host, mac_combined)
+        if not hit or hit[0] != CANONICAL_SIRI:
+            errors.append(f"mac combined order: {host} should win {CANONICAL_SIRI}, got {hit}")
+    hit = first_match("apple-relay.apple.com", mac_combined)
+    if not hit or hit[0] != "Apple-AI.list":
+        errors.append(f"mac combined order: apple-relay.apple.com should win Apple-AI.list, got {hit}")
+    hit = first_match("www.apple.com", mac_combined)
+    if not hit or hit[0] != "local-catchall":
+        errors.append(f"mac combined order: www.apple.com should hit catch-all, got {hit}")
 
     # Wrong order RELEASE BLOCKER simulation: Siri → broad apple.com → AI
     # (catch-all steals gspe1 / apple-relay.apple.com from proxy)

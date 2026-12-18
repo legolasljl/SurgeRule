@@ -192,6 +192,16 @@ RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list
 
 `PROCESS-NAME,WeChat` matches the local WeChat process, including IP-literal mmtls that never exposes a domain. It only works on the device running Surge, not on a router. `USER-AGENT,MicroMessenger*` / `USER-AGENT,WeChat*` match the HTTP User-Agent header, which mmtls does not send. `IP-ASN,132203` is Tencent's ASN, not a WeChat-only range; Surge's ASN database is bundled with the app and has no separate setting. Do not put this list above the proxy sets.
 
+### Apple-Maps-Overseas.list (Mac-only optional override)
+
+Raw URL:
+
+```
+https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Maps-Overseas.list
+```
+
+Place this **only** in your Mac profile (e.g., `Mac.conf`) **before** `#!include Common.dconf.conf` (and thus before any `apple.txt` / broad Apple `DIRECT` rules) if you want macOS Apple Maps / GeoServices / MacGPS overseas sync to override `apple.txt` without affecting iOS devices sharing `Common.dconf.conf`.
+
 ## Notes
 
 - `PROCESS-NAME` rules only work on local clients (macOS / Windows / iOS apps); they have no effect on routers or remote gateways.

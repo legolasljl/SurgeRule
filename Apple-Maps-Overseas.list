@@ -1,0 +1,17 @@
+# Overseas Apple Maps / Location Services — Mac-only override (matchers only).
+# No policy / proxy-group names.
+#
+# Purpose:
+#   Place this RULE-SET in a Mac-only config (e.g. Mac.conf) BEFORE
+#   `#!include Common.dconf.conf` (and thus before Loyalsoldier apple.txt DIRECT),
+#   so macOS Apple Maps / GeoServices / MacGPS overseas sync route via your
+#   supported-region proxy group without affecting iOS devices that share
+#   Common.dconf.conf for domestic AutoNavi navigation.
+#
+# Note:
+#   `DOMAIN-SUFFIX,ls.apple.com` intentionally overrides `gspe*-ssl.ls.apple.com`,
+#   `gspe*-cn*.ls.apple.com`, and `gs-loc*.apple.com` entries in apple.txt.
+DOMAIN-SUFFIX,ls.apple.com
+DOMAIN-SUFFIX,gs-loc.apple.com
+DOMAIN-SUFFIX,gs-loc-cn.apple.com
+DOMAIN-SUFFIX,maps.apple.com
