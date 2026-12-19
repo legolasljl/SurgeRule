@@ -5,7 +5,7 @@
 # migrating the URL and binding both Apple-Siri.list and Apple-AI.list to the
 # SAME non-mainland proxy group (e.g. 🍎 Siri). Matcher body mirrors Apple-Siri.list.
 #
-# Apple Siri / Search — matchers only. No policy / proxy-group names.
+# Apple Siri / Search / News — matchers only. No policy / proxy-group names.
 #
 # Operational note (owner iPhone real-device test; NOT an Apple region mandate):
 #   Networked Siri queries worked only when this set and Apple-AI.list shared the
@@ -39,6 +39,9 @@ DOMAIN,api-siri-prod.apple.com
 DOMAIN,dejavu.apple.com
 # UNCERTAIN: sequoia.apple.com — Netify: Siri; Aegis: translation. Included narrowly.
 DOMAIN,sequoia.apple.com
+#
+# --- Apple News shares the Siri exit ---
+DOMAIN-WILDCARD,news-*.apple.com
 #
 # --- macOS Siri processes (ignored on iOS/routers) ---
 PROCESS-NAME,assistantd

@@ -12,6 +12,7 @@ from __future__ import annotations
 import re
 import sys
 from collections import defaultdict
+from fnmatch import fnmatchcase
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -29,6 +30,7 @@ LIST_FILES = [
 ALLOWED_TYPES = {
     "DOMAIN",
     "DOMAIN-SUFFIX",
+    "DOMAIN-WILDCARD",
     "DOMAIN-KEYWORD",
     "IP-CIDR",
     "IP-CIDR6",
@@ -39,7 +41,7 @@ ALLOWED_TYPES = {
 }
 
 RULE_RE = re.compile(
-    r"^(?P<atype>DOMAIN|DOMAIN-SUFFIX|DOMAIN-KEYWORD|IP-CIDR6?|IP-ASN|PROCESS-NAME|USER-AGENT|URL-REGEX),"
+    r"^(?P<atype>DOMAIN|DOMAIN-SUFFIX|DOMAIN-WILDCARD|DOMAIN-KEYWORD|IP-CIDR6?|IP-ASN|PROCESS-NAME|USER-AGENT|URL-REGEX),"
     r"(?P<value>[^,]+?)(?:,(?P<opt>no-resolve))?$"
 )
 
@@ -81,6 +83,8 @@ def domain_matches(host: str, atype: str, value: str) -> bool:
         return host == value
     if atype == "DOMAIN-SUFFIX":
         return host == value or host.endswith("." + value)
+    if atype == "DOMAIN-WILDCARD":
+        return fnmatchcase(host, value)
     if atype == "DOMAIN-KEYWORD":
         return value in host
     return False
@@ -303,6 +307,14 @@ def main() -> int:
         ("api-siri-prod.apple.com", CANONICAL_SIRI),
         ("dejavu.apple.com", CANONICAL_SIRI),
         ("sequoia.apple.com", CANONICAL_SIRI),
+        # Apple News shares the Siri policy. The wildcard matches the full host.
+        ("news-edge.apple.com", CANONICAL_SIRI),
+        ("news-events.apple.com", CANONICAL_SIRI),
+        ("news-client.apple.com", CANONICAL_SIRI),
+        ("news-client-search.apple.com", CANONICAL_SIRI),
+        ("news-assets.apple.com", CANONICAL_SIRI),
+        ("news-todayconfig-edge.apple.com", CANONICAL_SIRI),
+        ("news-sports-events.apple.com", CANONICAL_SIRI),
         # AI / proxy positives
         ("apple-relay.cloudflare.com", "Apple-AI.list"),
         ("x.apple-relay.fastly-edge.com", "Apple-AI.list"),
@@ -334,6 +346,10 @@ def main() -> int:
         ("www.cloudflare.com", None),
         ("something.cp4.cloudflare.com", None),  # DOMAIN exact only for cp4
         ("notsiri.example.com", None),
+        ("news.apple.com", None),
+        ("other-news-edge.apple.com", None),
+        ("news-edge.apple.com.example.org", None),
+        ("news-edge.example.org", None),
         ("apple.com", None),
         ("www.qq.com", None),  # no bare qq.com suffix in WeChat
         ("v.qq.com", None),  # soup.v.qq.com is exact DOMAIN only

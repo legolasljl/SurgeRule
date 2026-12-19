@@ -28,7 +28,7 @@ Surge matches **top-down; earlier rules win**. Required order:
 🍎 Siri = select, <your-verified-non-mainland-node>, <fallback-nodes...>
 
 [Rule]
-# 1) Siri / Search — SAME proxy group as Apple-AI (narrow)
+# 1) Siri / Search / News — same proxy group as Apple-AI
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri.list,🍎 Siri
 
 # 2) Apple Intelligence / PCC / region probe / ChatGPT — BEFORE any Apple.com catch-all
@@ -82,6 +82,10 @@ Older `Apple-AI.list` mixed Siri hosts (e.g. `guzzoni`), PCC relays, Private Rel
 
 ## Apple-Siri.list (→ same proxy as Apple-AI)
 
+**Apple News** uses the Siri policy on every device that subscribes to this list. Refresh the external resource in Surge to pick up the rule. The existing `RULE-SET` line stays the same.
+
+To check routing, look up `news-edge.apple.com` in Surge and confirm that it matches `Apple-Siri.list` before the general Apple rules. Clients that consume this list need [`DOMAIN-WILDCARD` support](https://manual.nssurge.com/rules/domain.html).
+
 Raw URL:
 
 ```
@@ -102,6 +106,7 @@ https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri-Direct.li
 | `DOMAIN,api-siri-prod.apple.com` | Prior list / Siri API host | **Uncertain** — not in 101555 table. |
 | `DOMAIN,dejavu.apple.com` | [Netify: Apple Siri](https://www.netify.ai/resources/hostnames/dejavu.apple.com) | **Uncertain** — not in 101555 table. |
 | `DOMAIN,sequoia.apple.com` | [Netify: Siri](https://www.netify.ai/resources/hostnames/sequoia.apple.com); [Aegis: 翻译服务接口](https://raw.githubusercontent.com/Thoseyearsbrian/Aegis/main/rules/Apple.list) | **Uncertain** — conflicting labels; exact DOMAIN only. |
+| `DOMAIN-WILDCARD,news-*.apple.com` | Apple News hosts such as `news-edge.apple.com`, `news-client-search.apple.com` and `news-assets.apple.com` | Matches hosts starting with `news-` and ending in `.apple.com`. Surge allows `*` to span dots. The bare `news.apple.com` stays outside this rule. |
 
 ## Apple-AI.list (→ same proxy as Apple-Siri)
 

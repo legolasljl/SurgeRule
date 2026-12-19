@@ -1,4 +1,4 @@
-# Apple Siri / Search — bind this RULE-SET to the SAME non-mainland proxy
+# Apple Siri / Search / News — bind this RULE-SET to the SAME non-mainland proxy
 # policy group as Apple-AI.list (e.g. a dedicated 🍎 Siri group). Matchers only.
 # No policy / proxy-group names.
 #
@@ -39,6 +39,9 @@ DOMAIN,api-siri-prod.apple.com
 DOMAIN,dejavu.apple.com
 # UNCERTAIN: sequoia.apple.com — Netify: Siri; Aegis: translation. Included narrowly.
 DOMAIN,sequoia.apple.com
+#
+# --- Apple News shares the Siri exit ---
+DOMAIN-WILDCARD,news-*.apple.com
 #
 # --- macOS Siri processes (ignored on iOS/routers) ---
 PROCESS-NAME,assistantd
