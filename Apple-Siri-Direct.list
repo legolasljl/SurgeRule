@@ -1,49 +1,26 @@
 # DEPRECATED — do not bind this RULE-SET to DIRECT.
-# Canonical file: Apple-Siri.list
-#   https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri.list
-# Kept temporarily so existing subscribers of this path do not break. Prefer
-# migrating the URL and binding both Apple-Siri.list and Apple-AI.list to the
-# SAME non-mainland proxy group (e.g. 🍎 Siri). Matcher body mirrors Apple-Siri.list.
+# This legacy URL mirrors the Siri, Search and News subset in Apple-Siri.list.
+# Use Apple-AI.list for the combined subscription.
 #
-# Apple Siri / Search / News — matchers only. No policy / proxy-group names.
-#
-# Operational note (owner iPhone real-device test; NOT an Apple region mandate):
-#   Networked Siri queries worked only when this set and Apple-AI.list shared the
-#   same non-mainland-China proxy exit. A Taiwan node worked; DIRECT failed;
-#   at least one US node also failed (possibly node-specific). Verify the exit
-#   that works on your device — Apple does not document a required egress region.
-#
-# Official reachability (purpose / MitM guidance only — NOT routing policy):
-#   https://support.apple.com/en-us/101555  § Apple Intelligence, Siri, and Search
-#   - guzzoni.apple.com — Siri and dictation requests (Supports proxies: —)
-#   - *.smoot.apple.com — Search services including Siri/Spotlight/Lookup/… (Supports proxies: —)
-# Official docs require access without HTTPS interception; they do not mandate
-# DIRECT vs proxy, and they do not prescribe any country/region for egress.
-#
-# --- Official (101555) — Siri / Search hosts ---
+# --- Siri and Search ---
+# https://support.apple.com/en-us/101555
 DOMAIN-SUFFIX,guzzoni.apple.com
 DOMAIN-SUFFIX,guzzoni-apple-com.v.aaplimg.com
 DOMAIN-SUFFIX,smoot.apple.com
 #
-# --- Community Siri-associated (NOT listed in Apple 101555 AI/Siri table) ---
-# UNCERTAIN routing strength: documented/community purpose ≠ required egress region.
-# Fetched community labels (purpose claims only):
-#   https://www.netify.ai/resources/hostnames/siri.apple.com  → Apple Siri
-#   https://www.netify.ai/resources/hostnames/dejavu.apple.com → Apple Siri
-#   https://www.netify.ai/resources/hostnames/sequoia.apple.com → Apple Siri
-#   https://raw.githubusercontent.com/Thoseyearsbrian/Aegis/main/rules/Apple.list
-#       → sequoia.apple.com labeled “翻译服务接口”; siri.apple.com labeled Siri
-# Kept narrow (no DOMAIN-KEYWORD,siri) to avoid shadowing unrelated Apple traffic.
+# Community sources associate these hosts with Siri or translation.
+# https://www.netify.ai/resources/hostnames/siri.apple.com
+# https://raw.githubusercontent.com/Thoseyearsbrian/Aegis/main/rules/Apple.list
 DOMAIN-SUFFIX,siri.apple.com
 DOMAIN,api-siri-prod.apple.com
 DOMAIN,dejavu.apple.com
-# UNCERTAIN: sequoia.apple.com — Netify: Siri; Aegis: translation. Included narrowly.
+# Sources disagree about sequoia.apple.com. Match only the exact host.
 DOMAIN,sequoia.apple.com
 #
-# --- Apple News shares the Siri exit ---
+# --- Apple News ---
 DOMAIN-WILDCARD,news-*.apple.com
 #
-# --- macOS Siri processes (ignored on iOS/routers) ---
+# --- macOS Siri processes ---
 PROCESS-NAME,assistantd
 PROCESS-NAME,Siri
 PROCESS-NAME,SiriPreferenceExtension

@@ -1,124 +1,64 @@
 # SurgeRule
 
-Surge / Clash classical rule lists for external `RULE-SET` / `rule-providers` references.
+Use [Apple-AI.list](Apple-AI.list) for **Siri, Search, Apple News, Apple Intelligence, Private Cloud Compute (PCC) and ChatGPT**. One subscription applies the same policy to all six services. The optional [Maps override](Apple-Maps-Overseas.list) stays separate so you can use it on Mac without changing iOS Maps.
 
-List files contain **matchers and comments only** — **no policy / proxy-group names**. Bind a policy in your local config. These lists cannot set `[General]` options (`always-real-ip`, `skip-proxy`), cannot disable MitM modules, and cannot rewrite iRingo modules.
+## Rule order
 
-Default branch for raw URLs: `main`.
-
-## Rule order (required)
-
-Surge matches **top-down; earlier rules win**. Required order:
-
-1. **Apple-Siri** → same non-mainland proxy group as Apple-AI (e.g. a dedicated `🍎 Siri` group)
-2. **Apple-AI** → **the same** proxy group / exit as Apple-Siri
-3. **Claude-AI** (and other narrow AI sets) → their proxy groups
-4. **WeChat** → `DIRECT` (after the proxy sets above; `USER-AGENT` / `IP-ASN` inside it are broad)
-5. **Only then** broad Apple / China / GEOIP / LAN catch-alls
-6. `FINAL`
-
-**Why the same exit:** owner iPhone real-device testing found networked Siri queries only worked when `Apple-Siri.list` and `Apple-AI.list` shared one non-mainland-China proxy exit (a Taiwan node worked; `DIRECT` failed; at least one US node also failed, possibly node-specific). Pick an exit you verify works — this is operational experience, **not** an Apple-documented region requirement.
-
-**RELEASE BLOCKER if inverted:** placing a broad Apple/China catch-all **between** Apple-Siri and Apple-AI (or before Apple-AI) can steal `gspe1-ssl.ls.apple.com`, `apple-relay.apple.com`, and other `*.apple.com` AI hosts into DIRECT / China policy so they never reach the proxy set.
+Surge processes rules from top to bottom. **Earlier rules win.** Place Apple-AI before general Apple, China and GEOIP rules. Keep Claude and WeChat in the order shown if you use them. Substitute your existing policy names for the placeholders.
 
 ```ini
-[Proxy Group]
-# Example: one dedicated group so Siri + Apple Intelligence share the same exit.
-# Pick a non-mainland node you have verified works on-device (region is not Apple-mandated).
-🍎 Siri = select, <your-verified-non-mainland-node>, <fallback-nodes...>
-
 [Rule]
-# 1) Siri / Search / News — same proxy group as Apple-AI
-RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri.list,🍎 Siri
-
-# 2) Apple Intelligence / PCC / region probe / ChatGPT — BEFORE any Apple.com catch-all
-#    Bind to the SAME group/exit as Apple-Siri above.
-#    Apple documents purpose/reachability only — not a mandatory region or DIRECT policy.
-RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-AI.list,🍎 Siri
-
-# 3) Other narrow AI (unchanged) — still before WeChat and broad Apple/China catch-alls
+RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-AI.list,<APPLE_POLICY>
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Claude-AI.list,<POLICY>
-
-# 4) WeChat — DIRECT, after the proxy sets so in-app links to those hosts
-#    still match steps 1–3. PROCESS-NAME,WeChat catches the local app,
-#    including IP-literal mmtls. USER-AGENT and IP-ASN,132203 are broader
-#    than WeChat hostnames; see WeChat.list.
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list,DIRECT
-
-# 5) Broad catch-alls LAST among service rules (examples — use your own lists/policies)
-# RULE-SET,<your-apple-catchall>,DIRECT
-# DOMAIN-SUFFIX,apple.com,DIRECT
-# RULE-SET,<china-list>,DIRECT
-# GEOIP,CN,DIRECT
-# RULE-SET,LAN,DIRECT
-# FINAL,<default>
+# General Apple, regional, LAN and FINAL rules follow here.
 ```
 
-Replace `🍎 Siri` / `<POLICY>` with your local proxy group names. The important part is that Apple-Siri and Apple-AI point at **one** verified non-mainland exit.
+The files contain only matchers and comments. Set the policy in your Surge profile or compatible classical rule provider. Apple News needs [DOMAIN-WILDCARD support](https://manual.nssurge.com/rules/domain.html). Each client caches [external rule sets](https://manual.nssurge.com/rules/ruleset.html) locally.
 
-### Migration from `Apple-Siri-Direct.list` (DIRECT → shared proxy)
+## Migrate existing subscriptions
 
-1. Change the raw URL  
-   `https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri-Direct.list`  
-   → `https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri.list`
-2. Change the policy from `DIRECT` to the **same** proxy group used by `Apple-AI.list` (e.g. `🍎 Siri`). Do **not** leave Siri on DIRECT while Apple-AI is proxied.
-3. Refresh / update the external resource in Surge after pull.
-4. Optional: the old path `Apple-Siri-Direct.list` remains temporarily as a **deprecated duplicate** of the matchers (header warns against DIRECT). Prefer the new URL so a future removal of the old path does not break your config.
+| Current subscription | What to do |
+| --- | --- |
+| Apple-AI.list only | Keep the URL and refresh it. Siri, Search and News now use its policy too. |
+| Apple-Siri.list and Apple-AI.list | Refresh Apple-AI on each device first. Check that the two policies agree, keep the combined rule at the earlier position and remove the redundant Siri line. |
+| [Apple-Siri.list](Apple-Siri.list) or [Apple-Siri-Direct.list](Apple-Siri-Direct.list) only | Both URLs still provide the original 11 Siri, Search and News matchers. Keep either for that scope. For all 26 matchers, switch to Apple-AI and select your verified proxy policy. |
 
-### Migration from the previous single `Apple-AI.list` subscription
+If your Mac and iPhone [include the same rules file](https://manual.nssurge.com/profile/format.html), edit it once. Back it up first. An older cached Apple-AI file has only 15 matchers. Keep the Siri line until the combined list is available on each client. If the two policies were different, choose which exit you want before removing the older rule.
 
-Older `Apple-AI.list` mixed Siri hosts (e.g. `guzzoni`), PCC relays, Private Relay `mask*`, broad `ls.apple.com`, and `DOMAIN-KEYWORD,siri` into one proxy-bound set.
+### Verify the migration
 
-1. Keep using  
-   `https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-AI.list`  
-   as the **proxy** RULE-SET (backward-compatible URL; contents are the Apple Intelligence / PCC / ChatGPT set).
-2. **Add** a new RULE-SET **immediately above** `Apple-AI.list`:  
-   `https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri.list` → **same** proxy group as Apple-AI (e.g. `🍎 Siri`).  
-   Do **not** insert broad Apple/China catch-alls between Apple-Siri and Apple-AI.
-3. Refresh / update the external resource in Surge after pull.
-4. Re-check local inline / RULE-SET lines that force `guzzoni` / `smoot` / AI relays to a mismatched policy (or wrongly to DIRECT) **before** these RULE-SETs — earlier rules win; lines **after** these sets lose and are not the usual steal path.
-5. Move any broad `DOMAIN-SUFFIX,apple.com` / Apple / China / GEOIP catch-alls to **after** Apple-AI (and preferably after Claude).
-6. Optional: remove any local duplicate `DOMAIN*,guzzoni...` lines that only existed to patch the old list.
+After refreshing the rules, check these destinations in Surge. On Mac you can also use [`surge-cli rule explain`](https://manual.nssurge.com/tools/cli.html) with a hostname.
 
-## Apple-Siri.list (→ same proxy as Apple-AI)
+| Test | Expected match |
+| --- | --- |
+| `guzzoni.apple.com`, `news-edge.apple.com`, `apple-relay.cloudflare.com`, `api.openai.com` | Apple-AI.list with the same policy |
+| `gspe1-ssl.ls.apple.com` | Apple-Maps-Overseas.list when enabled first on Mac, otherwise Apple-AI.list |
+| `mask.icloud.com`, `news.apple.com`, `www.apple.com` | Continue to the other rules in your profile |
 
-**Apple News** uses the Siri policy on every device that subscribes to this list. Refresh the external resource in Surge to pick up the rule. The existing `RULE-SET` line stays the same.
+The combined subscription also contains the macOS process rules for `assistantd`, `Siri`, `SiriPreferenceExtension`, `BlackPowderInferenceExtension`, `generativeexperiencesd` and `modelmanagerd`. Test process rules separately from hostname rules.
 
-To check routing, look up `news-edge.apple.com` in Surge and confirm that it matches `Apple-Siri.list` before the general Apple rules. Clients that consume this list need [`DOMAIN-WILDCARD` support](https://manual.nssurge.com/rules/domain.html).
+Run `python3 scripts/validate_rulesets.py` to check matcher syntax, both legacy URLs, routing order, and positive and negative test cases.
 
-Raw URL:
+## Apple-AI.list
 
-```
-https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri.list
-```
-
-Deprecated alias (same matchers; do **not** bind to `DIRECT`):
-
-```
-https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-Siri-Direct.list
-```
+### Siri, Search and Apple News
 
 | Matcher | Documented / claimed purpose | Routing note |
 | --- | --- | --- |
-| `DOMAIN-SUFFIX,guzzoni.apple.com` | Siri & dictation ([Apple 101555](https://support.apple.com/en-us/101555)) | Bind to the **same** verified non-mainland exit as Apple-AI. Apple requires reachability; **does not** document DIRECT or a required region. |
-| `DOMAIN-SUFFIX,smoot.apple.com` | Search incl. Siri/Spotlight/… ([Apple 101555](https://support.apple.com/en-us/101555)) | Same. Also affects non-Siri search surfaces — intentional narrow trade-off. |
+| `DOMAIN-SUFFIX,guzzoni.apple.com` | Siri & dictation ([Apple 101555](https://support.apple.com/en-us/101555)) | Use the same verified exit as PCC. |
+| `DOMAIN-SUFFIX,smoot.apple.com` | Search incl. Siri/Spotlight/… ([Apple 101555](https://support.apple.com/en-us/101555)) | Includes Spotlight and other search features. |
 | `DOMAIN-SUFFIX,siri.apple.com` | [Netify: Apple Siri](https://www.netify.ai/resources/hostnames/siri.apple.com); also [Aegis Apple.list](https://raw.githubusercontent.com/Thoseyearsbrian/Aegis/main/rules/Apple.list) | **Uncertain** — not in 101555 AI/Siri table; purpose label ≠ required egress region. |
 | `DOMAIN,api-siri-prod.apple.com` | Prior list / Siri API host | **Uncertain** — not in 101555 table. |
 | `DOMAIN,dejavu.apple.com` | [Netify: Apple Siri](https://www.netify.ai/resources/hostnames/dejavu.apple.com) | **Uncertain** — not in 101555 table. |
 | `DOMAIN,sequoia.apple.com` | [Netify: Siri](https://www.netify.ai/resources/hostnames/sequoia.apple.com); [Aegis: 翻译服务接口](https://raw.githubusercontent.com/Thoseyearsbrian/Aegis/main/rules/Apple.list) | **Uncertain** — conflicting labels; exact DOMAIN only. |
 | `DOMAIN-WILDCARD,news-*.apple.com` | Apple News hosts such as `news-edge.apple.com`, `news-client-search.apple.com` and `news-assets.apple.com` | Matches hosts starting with `news-` and ending in `.apple.com`. Surge allows `*` to span dots. The bare `news.apple.com` stays outside this rule. |
 
-## Apple-AI.list (→ same proxy as Apple-Siri)
-
-Raw URL:
-
-```
-https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Apple-AI.list
-```
+### Apple Intelligence, PCC and ChatGPT
 
 | Matcher | Documented / claimed purpose | Routing note |
 | --- | --- | --- |
-| `DOMAIN-SUFFIX,apple-relay.cloudflare.com` | Private Cloud Compute ([Apple 101555](https://support.apple.com/en-us/101555)) | Share the same verified non-mainland exit as Apple-Siri; Apple only requires access (Supports proxies: —). **Not** iCloud Private Relay. |
+| `DOMAIN-SUFFIX,apple-relay.cloudflare.com` | Private Cloud Compute ([Apple 101555](https://support.apple.com/en-us/101555)) | PCC shares the Siri policy. iCloud Private Relay uses separate hosts. |
 | `DOMAIN-SUFFIX,apple-relay.fastly-edge.com` | PCC ([Apple 101555](https://support.apple.com/en-us/101555)) | Same. |
 | `DOMAIN,cp4.cloudflare.com` | PCC ([Apple 101555](https://support.apple.com/en-us/101555)) | Exact `DOMAIN` — avoid `DOMAIN-SUFFIX,cloudflare.com`. |
 | `DOMAIN-SUFFIX,apple-relay.apple.com` | Apple Intelligence Extensions ([Apple 101555](https://support.apple.com/en-us/101555)) | ChatGPT extension path; shared egress with Siri is operational, not officially mandatory. |
@@ -157,7 +97,7 @@ Verified against Surge docs:
 
 - [`always-real-ip`](https://manual.nssurge.com/profile/general.html) — Host List; exempts matching DNS queries from Fake-IP and returns a real upstream answer ([Advanced DNS](https://manual.nssurge.com/dns/advanced.html)). Optional if you observe Siri issues under Fake-IP, e.g. append (do not overwrite your whole list):  
   `guzzoni.apple.com, *.guzzoni.apple.com, *.siri.apple.com, *.smoot.apple.com`
-- [`skip-proxy`](https://manual.nssurge.com/profile/general.html) — on iOS forces listed hosts onto Surge VIF instead of the HTTP system-proxy path; Surge explicitly states it is **not** a way to keep requests off a **proxy policy**. Use `RULE-SET …,<policy>` for routing (Siri + Apple-AI should share one verified proxy group; do not treat `skip-proxy` as a substitute for that). Do not treat screenshot advice that equates `skip-proxy` with “global DIRECT” as authoritative.
+- [`skip-proxy`](https://manual.nssurge.com/profile/general.html) — on iOS forces listed hosts onto Surge VIF instead of the HTTP system-proxy path; Surge explicitly states it is **not** a way to keep requests off a **proxy policy**. Use the Apple-AI policy for routing. Do not treat screenshot advice that equates `skip-proxy` with “global DIRECT” as authoritative.
 
 ## iRingo / MitM coexistence (diagnosis, not certainty)
 
@@ -167,7 +107,7 @@ HTTPS interception of Apple hosts in [101555](https://support.apple.com/en-us/10
 
 ## Claude / Anthropic / Muse
 
-Unchanged. Raw URL:
+Subscription URL
 
 ```
 https://raw.githubusercontent.com/legolasljl/SurgeRule/main/Claude-AI.list
@@ -189,7 +129,7 @@ Raw URL:
 https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list
 ```
 
-Bind to `DIRECT`. Place **after** Apple-Siri, Apple-AI, and Claude-AI, and **before** broad Apple / China / GEOIP catch-alls.
+Bind to `DIRECT`. Place **after** Apple-AI and Claude-AI, and **before** broad Apple / China / GEOIP catch-alls.
 
 ```ini
 RULE-SET,https://raw.githubusercontent.com/legolasljl/SurgeRule/main/WeChat.list,DIRECT
@@ -211,4 +151,4 @@ Place this **only** in your Mac profile (e.g., `Mac.conf`) **before** `#!include
 
 - `PROCESS-NAME` rules only work on local clients (macOS / Windows / iOS apps); they have no effect on routers or remote gateways.
 - `IP-ASN` uses the GeoLite2 ASN database bundled with the Surge app. It updates with the app; there is no separate download or settings entry. The GeoIP Database setting is the country database used by `GEOIP`, not ASN.
-- On-device success for CN-model iPhone + Mandarin Siri + Apple Intelligence is **not** claimed from list publication alone; confirm with device traffic captures after review. Shared non-mainland egress for Apple-Siri + Apple-AI is an operational finding from owner testing, not an Apple region mandate.
+- The shared policy reflects the maintainer’s iPhone tests. Choose an exit you have verified on your device. Successful rule matching alone cannot confirm service availability.

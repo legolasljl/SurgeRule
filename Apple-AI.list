@@ -1,6 +1,29 @@
-# Apple Intelligence / PCC / region probe / ChatGPT — bind to a user-selected
-# supported-region proxy group (often a low-latency US node). Matchers only.
-# No policy / proxy-group names.
+# Apple-AI.list combines Siri, Search, News, Apple Intelligence, PCC and ChatGPT.
+# Bind this list to one verified policy before broad Apple and regional rules.
+# Keep the optional Mac Maps override ahead of this list.
+#
+# --- Siri and Search ---
+# https://support.apple.com/en-us/101555
+DOMAIN-SUFFIX,guzzoni.apple.com
+DOMAIN-SUFFIX,guzzoni-apple-com.v.aaplimg.com
+DOMAIN-SUFFIX,smoot.apple.com
+#
+# Community sources associate these hosts with Siri or translation.
+# https://www.netify.ai/resources/hostnames/siri.apple.com
+# https://raw.githubusercontent.com/Thoseyearsbrian/Aegis/main/rules/Apple.list
+DOMAIN-SUFFIX,siri.apple.com
+DOMAIN,api-siri-prod.apple.com
+DOMAIN,dejavu.apple.com
+# Sources disagree about sequoia.apple.com. Match only the exact host.
+DOMAIN,sequoia.apple.com
+#
+# --- Apple News ---
+DOMAIN-WILDCARD,news-*.apple.com
+#
+# --- macOS Siri processes ---
+PROCESS-NAME,assistantd
+PROCESS-NAME,Siri
+PROCESS-NAME,SiriPreferenceExtension
 #
 # Official hosts (purpose only; Apple does NOT prescribe US proxy):
 #   https://support.apple.com/en-us/101555  § Apple Intelligence, Siri, and Search
@@ -26,7 +49,7 @@
 #       https://raw.githubusercontent.com/hagezi/dns-blocklists/main/share/apple-private-relay.txt
 #
 # Still removed vs older Apple-AI.list (regression / over-broad / confirmed Private Relay):
-#   - guzzoni / smoot / DOMAIN-KEYWORD,siri → moved or dropped (see Apple-Siri.list)
+#   - DOMAIN-KEYWORD,siri would also capture unrelated domains
 #   - DOMAIN-SUFFIX,ls.apple.com → too broad (Maps / other GeoServices)
 #   - DOMAIN-SUFFIX,apps.mzstatic.com → App Store CDN catch-all
 #   - mask.icloud.com / mask-h2 / mask-api* / mask.apple-dns.net / mask-t.apple-dns.net
